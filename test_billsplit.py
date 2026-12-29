@@ -63,6 +63,22 @@ class ParsingTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.mod.parse_amount(raw)
 
+    def test_parse_amount_accepts_leading_zeros_but_rejects_zero(self):
+        self.assertEqual(self.mod.parse_amount("001.50"), 150)
+        self.assertEqual(self.mod.parse_amount("00.01"), 1)
+        with self.assertRaises(ValueError):
+            self.mod.parse_amount("000.00")
+
+    def test_parse_amount_and_parser_reject_spaces_around_amount(self):
+        for raw in (" 10.00", "10.00 ", " 10.00 "):
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    self.mod.parse_amount(raw)
+
+        records, bad_lines = self.mod.parse_expenses(["  Аня  ; 10.00 ;обед"])
+        self.assertEqual(records, [])
+        self.assertEqual(bad_lines, [1])
+
     def test_parse_expenses_ignores_blanks_comments_and_trims_only_name(self):
         lines = [
             "# комментарий",
