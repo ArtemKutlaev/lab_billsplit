@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+traces/
+*.trace.json
+*.trace.md
+session-*.json
+session-*.md
+.opencode/*.db*
+.opencode/log/
