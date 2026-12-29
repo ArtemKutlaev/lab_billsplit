@@ -36,6 +36,8 @@ class ParsingTests(unittest.TestCase):
             "10.10": 1010,
             "0.29": 29,
             "100.00": 10000,
+            "1": 100,
+            "250": 25000,
         }
         for raw, expected in cases.items():
             with self.subTest(raw=raw):
@@ -53,7 +55,6 @@ class ParsingTests(unittest.TestCase):
             "1,00",
             "1.234",
             "1.2.3",
-            "100",
             "1.",
             ".5",
             "1e2",
@@ -66,8 +67,11 @@ class ParsingTests(unittest.TestCase):
     def test_parse_amount_accepts_leading_zeros_but_rejects_zero(self):
         self.assertEqual(self.mod.parse_amount("001.50"), 150)
         self.assertEqual(self.mod.parse_amount("00.01"), 1)
+        self.assertEqual(self.mod.parse_amount("001"), 100)
         with self.assertRaises(ValueError):
             self.mod.parse_amount("000.00")
+        with self.assertRaises(ValueError):
+            self.mod.parse_amount("000")
 
     def test_parse_amount_and_parser_reject_spaces_around_amount(self):
         for raw in (" 10.00", "10.00 ", " 10.00 "):
@@ -332,8 +336,17 @@ class CliTests(unittest.TestCase):
         result = run_cli(path)
 
         self.assertEqual(result.returncode, 0, msg=result.stderr)
-        self.assertIn("Переводы не требуются", result.stdout)
+        self.assertEqual(result.stdout, "Переводы не требуются.\n")
         self.assertNotIn("->", result.stdout)
+        self.assertEqual(result.stderr, "")
+
+    def test_integer_amount_is_accepted_by_cli(self):
+        path = self.make_file("Аня;250;Такси\n")
+
+        result = run_cli(path)
+
+        self.assertEqual(result.returncode, 0, msg=result.stderr)
+        self.assertEqual(result.stdout, "Переводы не требуются.\n")
         self.assertEqual(result.stderr, "")
 
     def test_equal_expenses_have_no_debts(self):

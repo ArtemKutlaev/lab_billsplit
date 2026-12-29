@@ -3,22 +3,25 @@ import re
 import sys
 
 
-_AMOUNT_RE = re.compile(r"[0-9]+\.[0-9]{1,2}")
+_AMOUNT_RE = re.compile(r"[0-9]+(?:\.[0-9]{1,2})?")
 
 
 def parse_amount(raw):
     """Переводит строку с суммой в целые копейки без использования float.
 
-    Допускается только число с точкой и одной или двумя цифрами после неё.
-    Ведущие нули разрешены; пробелы, запятая и другие форматы отклоняются.
-    Сумма должна быть строго больше нуля. При некорректном значении
-    выбрасывается ValueError.
+    Допускается целое число или число с точкой и одной/двумя цифрами после
+    неё. Ведущие нули разрешены; пробелы, запятая и другие форматы
+    отклоняются. Сумма должна быть строго больше нуля. При некорректном
+    значении выбрасывается ValueError.
     """
     if not isinstance(raw, str) or _AMOUNT_RE.fullmatch(raw) is None:
         raise ValueError("некорректная сумма")
 
-    whole, fraction = raw.split(".")
-    kopecks = int(whole) * 100 + int(fraction.ljust(2, "0"))
+    if "." in raw:
+        whole, fraction = raw.split(".")
+        kopecks = int(whole) * 100 + int(fraction.ljust(2, "0"))
+    else:
+        kopecks = int(raw) * 100
     if kopecks <= 0:
         raise ValueError("сумма должна быть больше нуля")
     return kopecks
@@ -199,7 +202,7 @@ def run(path):
     transfers = settle_debts(balances)
 
     if not transfers:
-        print("Переводы не требуются")
+        print("Переводы не требуются.")
         return 0
 
     for payer, recipient, amount in transfers:
